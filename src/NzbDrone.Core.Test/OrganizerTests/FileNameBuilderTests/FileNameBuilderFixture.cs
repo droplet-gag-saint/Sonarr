@@ -627,6 +627,43 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         }
 
         [Test]
+        public void should_include_distinct_audio_codecs_in_stream_order()
+        {
+            _namingConfig.StandardEpisodeFormat = "{Series.Title}.S{season:00}E{episode:00}.{MediaInfo.AudioCodecs}";
+
+            _episodeFile.MediaInfo = new MediaInfoModel
+            {
+                AudioStreams =
+                [
+                    new MediaInfoAudioStreamModel { Format = "ac3", Language = "fre" },
+                    new MediaInfoAudioStreamModel { Format = "eac3", Profile = "Dolby Digital Plus + Dolby Atmos", Language = "eng" },
+                    new MediaInfoAudioStreamModel { Format = "ac3", Language = "eng" },
+                ],
+            };
+
+            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                   .Should().Be("South.Park.S15E06.AC3+EAC3.Atmos");
+        }
+
+        [Test]
+        public void should_not_include_commentary_in_audio_codecs()
+        {
+            _namingConfig.StandardEpisodeFormat = "{Series.Title}.S{season:00}E{episode:00}.{MediaInfo.AudioCodecs}";
+
+            _episodeFile.MediaInfo = new MediaInfoModel
+            {
+                AudioStreams =
+                [
+                    new MediaInfoAudioStreamModel { Format = "ac3", Language = "eng" },
+                    new MediaInfoAudioStreamModel { Format = "flac", Language = "eng", Title = "Director's Commentary" },
+                ],
+            };
+
+            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                   .Should().Be("South.Park.S15E06.AC3");
+        }
+
+        [Test]
         public void should_exclude_english_in_mediainfo_audio_language()
         {
             _namingConfig.StandardEpisodeFormat = "{Series.Title}.S{season:00}E{episode:00}.{Episode.Title}.{MEDIAINFO.FULL}";
